@@ -24,13 +24,28 @@ def test_hooks_route_all_events_to_dispatch():
     assert (ROOT / "src/autoharness/hook/dispatch.py").exists()
 
 
-def test_pretooluse_reaches_dispatch_for_every_tool_exactly_once():
-    # direction H: the activity numerator is *every* main-session tool call, so a tool-name
-    # matcher would silently drop Bash/Grep/Task from the count. One catch-all group, not
-    # several: two matching groups would invoke dispatch twice for the same call and double-bump.
+def test_pretooluse_reaches_dispatch_once_for_skill_read_and_writes():
+    # cc-hp01 fork: a catch-all matcher starts a hook process on every tool call (Windows 25H2 token
+    # leak), so PreToolUse fires only for the MNG numerator (Skill, Read) and the reflector write
+    # backstop (Write/Edit/MultiEdit/NotebookEdit). One group: two would double-bump a counter.
     pre = _load("hooks/hooks.json")["hooks"]["PreToolUse"]
     assert len(pre) == 1
-    assert pre[0].get("matcher", "*") in ("*", "")
+    tools = set(pre[0]["matcher"].split("|"))
+    assert {"Skill", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit"} <= tools
+    assert "Bash" not in tools
+
+
+def test_hooks_run_python_directly_without_bash_and_gated():
+    # cc-hp01 fork: no Git Bash (shell powershell, no PYTHONPATH=... prefix, no python3 alias) and
+    # nothing starts python unless AUTOHARNESS_ON=1 or this is a spawned child session.
+    for groups in _load("hooks/hooks.json")["hooks"].values():
+        for group in groups:
+            for hook in group["hooks"]:
+                assert hook.get("shell") == "powershell"
+                assert "python3" not in hook["command"]
+                assert "$env:AUTOHARNESS_ON -eq '1'" in hook["command"]
+                assert "$env:AUTOHARNESS_CHILD_SESSION -eq '1'" in hook["command"]
+    assert _load(".claude-plugin/plugin.json")["mcpServers"]["stage_skill"]["command"] == "python"
 
 
 def test_pretooluse_backstops_reflector_writes():

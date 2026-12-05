@@ -9,7 +9,7 @@
   "license": "MIT",
   "mcpServers": {
     "stage_skill": {
-      "command": "python3",
+      "command": "python",
       "args": [
         "-m",
         "autoharness.stage_skill.server"

@@ -1,16 +1,16 @@
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "PYTHONPATH=${CLAUDE_PLUGIN_ROOT}/src python3 -m autoharness.hook.dispatch" } ] }
+      { "hooks": [ { "type": "command", "shell": "powershell", "command": "if ($env:AUTOHARNESS_ON -eq '1' -or $env:AUTOHARNESS_CHILD_SESSION -eq '1') { $env:PYTHONPATH = \"$env:CLAUDE_PLUGIN_ROOT/src\"; & python -m autoharness.hook.dispatch }" } ] }
     ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "PYTHONPATH=${CLAUDE_PLUGIN_ROOT}/src python3 -m autoharness.hook.dispatch" } ] }
+      { "hooks": [ { "type": "command", "shell": "powershell", "command": "if ($env:AUTOHARNESS_ON -eq '1' -or $env:AUTOHARNESS_CHILD_SESSION -eq '1') { $env:PYTHONPATH = \"$env:CLAUDE_PLUGIN_ROOT/src\"; & python -m autoharness.hook.dispatch }" } ] }
     ],
     "PreToolUse": [
-      { "hooks": [ { "type": "command", "command": "PYTHONPATH=${CLAUDE_PLUGIN_ROOT}/src python3 -m autoharness.hook.dispatch" } ] }
+      { "matcher": "Skill|Read|Write|Edit|MultiEdit|NotebookEdit", "hooks": [ { "type": "command", "shell": "powershell", "command": "if ($env:AUTOHARNESS_ON -eq '1' -or $env:AUTOHARNESS_CHILD_SESSION -eq '1') { $env:PYTHONPATH = \"$env:CLAUDE_PLUGIN_ROOT/src\"; & python -m autoharness.hook.dispatch }" } ] }
     ],
     "SessionEnd": [
-      { "hooks": [ { "type": "command", "command": "PYTHONPATH=${CLAUDE_PLUGIN_ROOT}/src python3 -m autoharness.hook.dispatch" } ] }
+      { "hooks": [ { "type": "command", "shell": "powershell", "command": "if ($env:AUTOHARNESS_ON -eq '1' -or $env:AUTOHARNESS_CHILD_SESSION -eq '1') { $env:PYTHONPATH = \"$env:CLAUDE_PLUGIN_ROOT/src\"; & python -m autoharness.hook.dispatch }" } ] }
     ]
   }
 }

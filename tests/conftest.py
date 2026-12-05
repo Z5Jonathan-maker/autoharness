@@ -43,6 +43,14 @@ def _no_host_project_dir(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _switched_on(monkeypatch):
+    # cc-hp01 fork: the suite exercises the enabled plugin (subprocess children inherit the env);
+    # test_gate.py covers the off state explicitly
+    monkeypatch.setenv("AUTOHARNESS_ON", "1")
+    monkeypatch.setattr(config, "ENABLED", True)
+
+
+@pytest.fixture(autouse=True)
 def _no_real_notifier(monkeypatch):
     # config reads AUTOHARNESS_NOTIFY* at import: without this, a contributor's own notifier (a team
     # Slack hook, desktop popups) would fire for every drain the suite runs

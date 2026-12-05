@@ -217,6 +217,8 @@ def _emit(verdict):
 
 
 def main():
+    if not config.ENABLED:
+        return 0  # off unless AUTOHARNESS_ON=1: exit before reading the event
     # the host writes UTF-8 JSON, whatever the locale codec (cp1252 on Windows) is; output is ASCII JSON
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8", errors="replace")

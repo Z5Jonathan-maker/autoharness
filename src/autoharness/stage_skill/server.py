@@ -225,6 +225,8 @@ def handle(request, *, run_id, root=None):
                             "capabilities": {"tools": {}},
                             "serverInfo": {"name": TOOL_NAME, "version": "0.2.0"}})
     if method == "tools/list":
+        if not config.ENABLED:
+            return _ok(req_id, {"tools": []})  # inert session: expose nothing
         return _ok(req_id, {"tools": [{"name": TOOL_NAME,
                                        "description": "the reflector's sole write surface: emit-intent, only appends "
                                                       "to the per-run intent queue, never touches the skill tree",

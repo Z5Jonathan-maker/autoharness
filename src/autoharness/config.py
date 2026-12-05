@@ -140,6 +140,12 @@ FORMAT_SPEC = _LIB / "format_spec.md"            # #416 single source for author
 
 CHILD_SESSION_ENV = "AUTOHARNESS_CHILD_SESSION"  # recursion-guard signal: set ONLY by spawn, read by CAP hooks (single source). Must be autoharness-owned: the host sets CLAUDE_CODE_CHILD_SESSION on every hook subprocess, so reusing it would gate every top-level turn.
 
+# Master switch (cc-hp01 fork): every hook and the stage_skill tool stay inert unless the launcher set
+# AUTOHARNESS_ON=1 (infra lane only) or this is a reflector/curator child started by spawn. Installed at
+# user scope, so without this gate it would reflect on every session, claude -p jobs included.
+ENABLED = (os.environ.get("AUTOHARNESS_ON", "").strip() == "1"
+           or os.environ.get(CHILD_SESSION_ENV, "").strip() == "1")
+
 # reflection carrier (direction G): "fork" resumes+forks the just-finished session — same model,
 # parent's warm prefix cache, full-transcript replay, no materialized window. Stays "bundle"
 # (window+digest via stdin to the registered subagent) until the fork cache-hit spike passes.
