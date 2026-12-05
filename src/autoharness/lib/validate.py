@@ -26,6 +26,7 @@ retries a same-run dependent only after its target actually lands, so a rejected
 a false exemption.
 """
 import ast
+import os
 import re
 
 from autoharness import config
@@ -279,6 +280,19 @@ def _skill_ptr_findings(body, roots, exempt_names):
     return findings
 
 
+def _is_exact_file(path):
+    """is_file() for the exact name. Win32 drops trailing dots and spaces from a path, so a pointer
+    to scripts/run.sh. would otherwise find a sibling scripts/run.sh it does not name (and miss a
+    real run.sh. file); the directory listing carries the names as stored."""
+    if path.name == path.name.rstrip(". "):
+        return path.is_file()
+    try:
+        with os.scandir(path.parent) as entries:
+            return any(entry.name == path.name and entry.is_file() for entry in entries)
+    except OSError:
+        return False
+
+
 def subfile_references(body, *, base_dir, files=None):
     """Resolve terminal prose punctuation against contextual paths for all consumers."""
     base = base_dir.resolve()
@@ -288,11 +302,11 @@ def subfile_references(body, *, base_dir, files=None):
         in_code = any(start <= match.start() < end for start, end in code_spans)
         if not (base_dir / ref).resolve().is_relative_to(base):
             continue
-        if not in_code and ref.endswith(".") and ref not in (files or {}) and not (base_dir / ref).is_file():
+        if not in_code and ref.endswith(".") and ref not in (files or {}) and not _is_exact_file(base_dir / ref):
             plain = ref.rstrip(".")
             candidate = base_dir / plain
             if candidate.resolve().is_relative_to(base) \
-                    and (plain in (files or {}) or candidate.is_file()):
+                    and (plain in (files or {}) or _is_exact_file(candidate)):
                 ref = plain
         if ref not in seen_refs:
             seen_refs.add(ref)
@@ -338,7 +352,7 @@ def _structure(body, base_dir, files=None, roots=None, exempt_names=()):
                     exc._autoharness_retryable_read = True
                     raise
         for ref in subfile_references(body, base_dir=base_dir, files=files):
-            if ref not in (files or {}) and not (base_dir / ref).is_file():
+            if ref not in (files or {}) and not _is_exact_file(base_dir / ref):
                 findings.append(("structure", f"referenced {ref} neither carried in intent nor live"))
         findings += _skill_ptr_findings(body, roots or {}, exempt_names)
     for rel in files or {}:

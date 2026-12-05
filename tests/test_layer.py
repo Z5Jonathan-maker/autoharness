@@ -336,6 +336,7 @@ def test_project_root_separate_repo_inside_claude_dir_stays_cwd(main_repo, monke
 def test_project_root_under_home_claude_dir_stays_cwd(main_repo, monkeypatch):
     # the home .claude is the global layer: mapping to its owner would merge the two layers
     monkeypatch.setenv("HOME", str(main_repo))
+    monkeypatch.setenv("USERPROFILE", str(main_repo))  # Path.home() on Windows reads this, not HOME
     skills = main_repo / ".claude" / "skills"
     skills.mkdir(parents=True)
     layer._main_worktree_root_resolved.cache_clear()

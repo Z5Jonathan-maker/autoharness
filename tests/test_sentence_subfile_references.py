@@ -1,4 +1,6 @@
 """Punctuation must not turn a usable carried script into a missing path."""
+import os
+import shutil
 import subprocess
 
 import pytest
@@ -9,6 +11,23 @@ from autoharness.stage_skill import server
 
 BODY = "---\nname: run\ndescription: Use when formatting a date as ISO.\n---\n# Run\nRun {pointer}\n"
 SCRIPT = "printf 'ok\\n'\n"
+SH = shutil.which("sh") or "/bin/sh"
+
+
+def _exact(path):
+    # Win32 drops a trailing dot from a plain path (run.sh. -> run.sh); the \\?\ form keeps it
+    if os.name != "nt":
+        return str(path)
+    return "\\\\?\\" + str(path.parent.resolve()) + "\\" + path.name
+
+
+def _write_exact(path, text):
+    with open(_exact(path), "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def _exists_exact(path):
+    return os.path.isfile(_exact(path))
 
 
 @pytest.mark.parametrize("pointer", ["scripts/run.sh.", "./scripts/run.sh.", "scripts/run.sh...", "`scripts/run.sh`."])
@@ -23,7 +42,7 @@ def test_sentence_reference_lands_and_script_remains_usable(tmp_path, pointer):
     verdicts = promoter.drain("sentence", roots=roots)
     assert verdicts[0]["ok"], verdicts
     script = skill_store.skill_path("project", "run", tmp_path).parent / "scripts/run.sh"
-    result = subprocess.run(["/bin/sh", str(script)], capture_output=True, text=True,
+    result = subprocess.run([SH, str(script)], capture_output=True, text=True,
                             encoding="utf-8", timeout=5, check=True)
     assert result.stdout == "ok\n"
 
@@ -34,7 +53,7 @@ def test_a_real_legacy_trailing_period_filename_remains_referenced(tmp_path):
     sidecar.create("project", "run", 0, tmp_path)
     directory = skill_store.skill_path("project", "run", tmp_path).parent / "scripts"
     directory.mkdir()
-    (directory / "run.sh.").write_text(SCRIPT, encoding="utf-8")
+    _write_exact(directory / "run.sh.", SCRIPT)
     verdict = promoter.promote({
         "action": "update", "name": "run", "body": BODY.format(pointer="scripts/run.sh."),
         "reason": "retain an existing supported filename", "evidence": "local fixture",
@@ -107,14 +126,14 @@ def test_removal_respects_exact_other_filename(tmp_path, pointer):
     directory = skill_store.skill_path("project", "run", tmp_path).parent / "scripts"
     directory.mkdir()
     (directory / "run.sh").write_text(SCRIPT, encoding="utf-8")
-    (directory / "run.sh.").write_text(SCRIPT, encoding="utf-8")
+    _write_exact(directory / "run.sh.", SCRIPT)
     (directory / "run.sh.bak").write_text(SCRIPT, encoding="utf-8")
     remove = {"action": "remove_file", "name": "run", "path": "scripts/run.sh",
               "reason": "drop unreferenced helper", "evidence": "fixture"}
     assert server.stage(remove, run_id="remove-other", root=tmp_path)["ok"]
     assert promoter.drain("remove-other", roots=roots)[0]["ok"]
     assert not (directory / "run.sh").exists()
-    assert (directory / "run.sh.").exists()
+    assert _exists_exact(directory / "run.sh.")
     assert (directory / "run.sh.bak").exists()
 
 
@@ -125,12 +144,12 @@ def test_removal_blocks_referenced_legacy_period_filename(tmp_path):
     directory = skill_store.skill_path("project", "run", tmp_path).parent / "scripts"
     directory.mkdir()
     script = directory / "run.sh."
-    script.write_text(SCRIPT, encoding="utf-8")
+    _write_exact(script, SCRIPT)
     remove = {"action": "remove_file", "name": "run", "path": "scripts/run.sh.",
               "reason": "drop helper", "evidence": "fixture"}
     assert server.stage(remove, run_id="legacy-remove", root=tmp_path)["ok"]
     assert not promoter.drain("legacy-remove", roots=roots)[0]["ok"]
-    assert script.exists()
+    assert _exists_exact(script)
 
 
 @pytest.mark.parametrize("pointer", ["https://example.test/scripts/run.sh", "foo/scripts/run.sh"])

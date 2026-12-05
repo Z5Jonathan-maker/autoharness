@@ -11,6 +11,11 @@ from autoharness.hook import dispatch, spawn
 from autoharness.lib import counters, layer, sidecar, skill_store
 
 
+def _as_json(path):
+    """A path as it appears inside a JSON string (Windows backslashes are escaped there)."""
+    return json.dumps(str(path), ensure_ascii=False)[1:-1]
+
+
 @pytest.fixture(autouse=True)
 def _unguard(monkeypatch):
     monkeypatch.delenv(config.CHILD_SESSION_ENV, raising=False)  # ambient may set it
@@ -352,7 +357,7 @@ def test_child_dispatch_allows_listed_body_read_but_denies_outside_write_and_bas
         "---\nname: listed\ndescription: Use when listed.\n---\nRule.\n",
         roots["project"],
     )
-    assert str(body) in spawn.description_index(roots)
+    assert _as_json(body) in spawn.description_index(roots)
 
     read = dispatch.dispatch({
         "hook_event_name": "PreToolUse", "tool_name": "Read",

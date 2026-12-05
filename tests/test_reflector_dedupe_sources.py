@@ -6,6 +6,12 @@ from autoharness import config
 from autoharness.hook import dedupe_index, spawn
 from autoharness.lib import layer, sidecar, skill_store
 
+
+def _as_json(path):
+    """A path as it appears inside a JSON string (Windows backslashes are escaped there)."""
+    return json.dumps(str(path), ensure_ascii=False)[1:-1]
+
+
 GOOD = "---\nname: {name}\ndescription: {description}\n---\n# body\n"
 
 
@@ -109,7 +115,7 @@ def test_indexes_scheduled_tasks_and_instruction_files(tmp_path):
 
     assert '"owner": "scheduled-task"' in index
     assert "nightly-maintenance" in index
-    assert str(user_rules) in index and str(project_rules) in index
+    assert _as_json(user_rules) in index and _as_json(project_rules) in index
     assert "always use uv" in index and "deploy with make release" in index
     assert index.count('"owner": "claude-md"') == 2
 
@@ -128,7 +134,7 @@ def test_indexes_only_current_projects_auto_memory(tmp_path):
 
     assert '"owner": "auto-memory"' in index
     assert "release procedure" in index
-    assert str(memory) in index
+    assert _as_json(memory) in index
     assert "OTHER PROJECT SECRET" not in index
 
 
@@ -159,7 +165,7 @@ def test_global_disable_excludes_global_read_only_sources(tmp_path, monkeypatch)
     index = dedupe_index.read_only_index(roots)
 
     assert "global task" not in index
-    assert str(project_rules) in index
+    assert _as_json(project_rules) in index
 
 
 def test_reflector_gets_read_only_sources_but_curator_does_not(tmp_path):
